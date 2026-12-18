@@ -1,0 +1,293 @@
+/* ============================================================
+ *  TAMBAHAN — konteks Voting Acara SMK WIRASABA
+ *  (pengganti 3 pilihan bawaan referensi dengan pilihan per acara)
+ * ============================================================ */
+
+/* ---------- Login: status penyimpanan & pasang aplikasi ---------- */
+.login-mode-pill{cursor:pointer;background:rgba(255,255,255,.72);padding:9px 13px;font-size:11px}
+.login-mode-pill:hover{background:#fff}
+.login-mode-pill .dot.off{background:var(--mid);box-shadow:0 0 0 3px rgba(196,137,23,.16)}
+.login-mode-pill .dot.live{background:var(--good)}
+.install-row{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:14px;padding:11px 12px;border:1px dashed #d9d3c4;border-radius:14px;background:var(--surface-soft)}
+.install-row-copy{display:flex;flex-direction:column;min-width:0}
+.install-row-copy strong{font-size:12px;font-weight:800;letter-spacing:-.01em}
+.install-row-copy span{font-size:10.5px;color:var(--muted);margin-top:1px}
+.install-row .btn{flex:0 0 auto}
+
+/* ---------- Pilihan voting (step 2) — menggantikan 3 pilihan tetap ---------- */
+.choice-grid{margin-top:24px}
+.choice{cursor:pointer;position:relative;display:flex;align-items:center;gap:14px;border:1.5px solid var(--line);background:var(--surface-soft);border-radius:18px;padding:15px 16px;transition:transform .18s var(--ease),border-color .18s,background .18s,box-shadow .18s}
+.choice:hover{border-color:#cec8b8;background:#fff;transform:translateY(-1px);box-shadow:var(--shadow-sm)}
+.choice input{position:absolute;opacity:0;pointer-events:none}
+.choice-icon{width:46px;height:46px;flex:0 0 46px;border-radius:14px;display:grid;place-items:center;background:#fff;border:1px solid var(--line);color:var(--muted);font-family:var(--font-display);font-weight:800;font-size:17px;letter-spacing:-.03em;transition:background .18s,color .18s,border-color .18s,transform .18s}
+.choice-icon svg{width:23px;height:23px}
+.choice-copy{min-width:0;flex:1}
+.choice-copy strong{display:block;font-size:14.5px;font-weight:800;letter-spacing:-.02em;line-height:1.3}
+.choice-copy span{display:block;font-size:11.5px;color:var(--muted);margin-top:3px;line-height:1.5}
+.choice-check{width:22px;height:22px;flex:0 0 22px;border-radius:50%;border:1.5px solid #ccc6b8;display:grid;place-items:center;color:transparent;background:#fff;transition:background .18s,border-color .18s,color .18s,transform .18s}
+.choice-check svg{width:12px;height:12px}
+.choice:has(input:checked){border-color:var(--ink);background:#fff;box-shadow:0 0 0 3px rgba(17,26,43,.07),var(--shadow-sm)}
+.choice:has(input:checked) .choice-icon{background:var(--ink);border-color:var(--ink);color:#fff;transform:scale(1.04)}
+.choice:has(input:checked) .choice-check{background:var(--ink);border-color:var(--ink);color:#fff;transform:scale(1.06)}
+.choice:has(input:focus-visible){outline:3px solid var(--violet);outline-offset:3px}
+.choice.selected{animation:pick .28s var(--ease)}
+@keyframes pick{0%{transform:scale(1)}45%{transform:scale(.985)}100%{transform:scale(1)}}
+@media(min-width:700px){
+  .choice{min-height:82px}
+}
+@media(min-width:1000px){
+  .choice{flex-direction:column;align-items:flex-start;gap:12px;padding:18px 17px;min-height:170px}
+  .choice-icon{width:44px;height:44px;flex-basis:44px}
+  .choice-check{position:absolute;right:14px;top:14px}
+  .choice-copy strong{font-size:15px}
+  .choice-copy span{font-size:11px}
+}
+
+/* ---------- Event banner: deskripsi ---------- */
+.event-desc{font-size:12.5px;line-height:1.6;color:#b8c1d2;margin-top:8px;max-width:60ch}
+
+/* ---------- Hasil: bar dengan warna & label bebas ---------- */
+.result-bar-label{min-width:0}
+.result-bar-label .result-name{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:100%}
+.result-bars .result-bar-row{min-width:0}
+.result-total-line{flex-wrap:wrap}
+.result-hidden{text-align:center;padding:26px 10px 8px}
+.result-hidden h2{font-size:22px;letter-spacing:-.04em;margin-top:4px}
+.result-hidden p{font-size:12.5px;color:var(--muted);line-height:1.65;margin-top:8px;max-width:44ch;margin-inline:auto}
+.result-hidden .btn{margin-top:16px}
+.result-hidden .empty-icon{margin-bottom:6px}
+.donut-center strong{font-variant-numeric:tabular-nums}
+
+/* ---------- Admin: judul & toolbar ---------- */
+.page-title-row .pill .dot.off{background:var(--mid)}
+.card-pad{padding:18px}
+.section-head .link-btn{font-size:11px}
+.form-row-2{display:grid;grid-template-columns:1fr;gap:14px}
+@media(min-width:640px){.form-row-2{grid-template-columns:1fr 1fr}}
+.check-field{display:flex;align-items:flex-start;gap:10px;padding:12px 13px;border:1px solid var(--line);border-radius:12px;background:var(--surface-soft);cursor:pointer}
+.check-field input{margin-top:3px;width:17px;height:17px;accent-color:var(--ink)}
+.check-field strong{font-size:12px;font-weight:800;display:block}
+.check-field span{font-size:10.5px;color:var(--muted);line-height:1.5;display:block;margin-top:2px}
+
+/* ---------- Admin: ringkasan pemilih terbaru di Ringkasan ---------- */
+.recent-voters{display:grid;gap:7px}
+.recent-voters .voter-row{background:var(--surface);border:1px solid var(--line)}
+.recent-voters .event-row-actions .btn.sm{min-height:34px;padding:0 10px}
+
+/* ---------- Admin: daftar pemilih ---------- */
+.voter-table-wrap{display:none;overflow:auto;border:1px solid var(--line);border-radius:16px;background:var(--surface)}
+.voter-list{display:grid;gap:7px}
+.voter-row{display:grid;grid-template-columns:36px minmax(0,1fr) auto;gap:10px;align-items:center;background:var(--surface-soft);border:1px solid var(--line);border-radius:13px;padding:10px 12px}
+.voter-avatar{width:36px;height:36px;border-radius:10px;background:var(--paper);display:grid;place-items:center;font-weight:800;font-size:11px;letter-spacing:-.02em;color:var(--ink);flex:0 0 36px}
+.voter-main{min-width:0}
+.voter-main strong{display:block;font-size:11.5px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;line-height:1.3}
+.voter-main span{display:block;font-size:9.5px;color:var(--muted);margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.voter-choice{font-size:9.5px;font-weight:800;padding:5px 8px;border-radius:7px;white-space:nowrap;max-width:150px;overflow:hidden;text-overflow:ellipsis;background:var(--paper);color:var(--ink);border:1px solid var(--line)}
+.voter-choice.pick{background:var(--violet-soft);color:#3f34b8;border-color:#d9d5ff}
+.voter-choice.none{background:var(--mid-soft);color:#8a5f11;border-color:#efdca8}
+.voter-choice.wait{background:var(--paper);color:var(--muted);border-color:var(--line)}
+.voter-actions{display:flex;align-items:center;gap:3px;justify-content:flex-end}
+.voter-actions .icon-btn{width:32px;height:32px;border-radius:9px}
+.voter-actions .icon-btn svg{width:15px;height:15px}
+.voter-row.voter-head{background:var(--surface);border-style:dashed}
+.voter-row summary{list-style:none;cursor:pointer}
+.voter-row summary::-webkit-details-marker{display:none}
+.voter-row details{min-width:0}
+.voter-row details summary{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:center}
+.voter-row details .pick-line{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:6px 12px;align-items:center;padding-top:9px;margin-top:8px;border-top:1px dashed var(--line);font-size:10.5px;color:var(--muted)}
+.voter-row details .pick-line strong{color:var(--ink);font-weight:800}
+.voter-row details .pick-line .row-actions{margin-left:auto;display:flex;gap:4px}
+.voter-table{width:100%;border-collapse:collapse;font-size:11.5px}
+.voter-table th{text-align:left;font-size:9px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);padding:10px;border-bottom:1px solid var(--line);background:var(--surface-soft);white-space:nowrap}
+.voter-table td{padding:10px;border-bottom:1px solid #efece2;vertical-align:middle}
+.voter-table tr:last-child td{border-bottom:0}
+.voter-table tbody tr:hover{background:#fbfaf6}
+.voter-table .num{font-variant-numeric:tabular-nums;white-space:nowrap}
+.voter-table .who{display:flex;align-items:center;gap:8px;min-width:150px}
+.voter-table .who .voter-avatar{width:28px;height:28px;flex-basis:28px;border-radius:8px;font-size:9px}
+.voter-table .who strong{font-size:11.5px;font-weight:800}
+.voter-table .voter-actions{justify-content:flex-start}
+@media(min-width:760px){
+  .voter-table-wrap{display:block}
+  .voter-list{display:none}
+}
+
+/* ---------- Admin: tab khusus (Pilihan, Siswa, Rekam, Pengaturan) ---------- */
+.subtabs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:14px}
+.subtab{border:1px solid var(--line);background:var(--surface);border-radius:999px;min-height:36px;padding:0 14px;font-size:11.5px;font-weight:800;color:var(--muted);cursor:pointer;display:inline-flex;align-items:center;gap:6px}
+.subtab.active{background:var(--ink);border-color:var(--ink);color:#fff}
+.subtab .count{font-size:9.5px;background:rgba(17,26,43,.08);border-radius:999px;padding:1px 6px}
+.subtab.active .count{background:rgba(255,255,255,.16)}
+.choice-admin-list{display:grid;gap:9px}
+.choice-admin-row{display:grid;grid-template-columns:34px minmax(0,1fr) auto;gap:11px;align-items:center;background:var(--surface);border:1px solid var(--line);border-radius:15px;padding:11px 12px}
+.choice-admin-row .ord{width:34px;height:34px;border-radius:10px;background:var(--paper);display:grid;place-items:center;font-weight:800;font-size:12px;color:var(--ink);font-family:var(--font-display);letter-spacing:-.02em}
+.choice-admin-row .main{min-width:0}
+.choice-admin-row .main strong{display:block;font-size:12.5px;font-weight:800;line-height:1.3}
+.choice-admin-row .main span{display:block;font-size:10px;color:var(--muted);margin-top:2px;line-height:1.45;overflow:hidden;text-overflow:ellipsis;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+.choice-admin-row .main .votes{display:inline-flex;align-items:center;gap:6px;margin-top:4px;font-size:9.5px;font-weight:800;color:var(--ink);background:var(--paper);border-radius:6px;padding:2px 6px}
+.choice-admin-row .actions{display:flex;gap:3px}
+.choice-admin-row .actions .icon-btn{width:34px;height:34px;border-radius:9px}
+.choice-admin-row .actions .icon-btn svg{width:16px;height:16px}
+.choice-admin-row.off{opacity:.62}
+.tag.off{background:var(--mid-soft);color:#8a5f11}
+.tag.aktif{background:var(--good-soft);color:#1d714a}
+.tag.selesai{background:var(--paper-2);color:var(--muted)}
+.tag.draf{background:var(--violet-soft);color:#3f34b8}
+
+.settings-grid{display:grid;grid-template-columns:1fr;gap:14px}
+@media(min-width:820px){.settings-grid{grid-template-columns:1fr 1fr}.settings-grid .span-2{grid-column:1/-1}}
+.setting-card{background:var(--surface);border:1px solid var(--line);border-radius:20px;padding:19px;box-shadow:var(--shadow-sm)}
+.setting-card h3{font-size:16px;letter-spacing:-.03em;display:flex;align-items:center;gap:8px}
+.setting-card h3 svg{width:18px;height:18px}
+.setting-card p{font-size:11.5px;color:var(--muted);line-height:1.6;margin-top:6px}
+.setting-card .form-stack{margin-top:14px;gap:13px}
+.status-line{display:flex;align-items:center;gap:8px;font-size:11px;font-weight:700;color:var(--muted);margin-top:10px;border-top:1px solid var(--line);padding-top:11px;flex-wrap:wrap}
+.status-line .dot{width:7px;height:7px;border-radius:50%;background:var(--mid);flex:0 0 7px}
+.status-line .dot.ok{background:var(--good)}
+.status-line .dot.err{background:var(--bad)}
+.status-line strong{color:var(--ink);font-weight:800;word-break:break-all}
+.status-line code{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:10px;background:var(--paper);padding:2px 6px;border-radius:6px;word-break:break-all}
+.btn-row{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+.btn-row .btn{flex:1 1 auto}
+
+/* ---------- Modal: form & konfirmasi ---------- */
+.required{color:var(--bad);font-size:12px}
+.modal .field+.field{margin-top:14px}
+.modal .form-grid{margin-top:0}
+.modal-foot .btn{flex:0 1 auto}
+.import-drop{border:1.5px dashed #d3cdbe;border-radius:14px;padding:16px;text-align:center;background:var(--surface-soft);cursor:pointer;display:block}
+.import-drop input[type=file]{display:none}
+.import-drop strong{display:block;font-size:12.5px;font-weight:800}
+.import-drop span{display:block;font-size:10.5px;color:var(--muted);margin-top:3px;line-height:1.5}
+.import-preview{font-size:11px;color:var(--muted);margin-top:10px;line-height:1.6}
+.import-preview strong{color:var(--ink)}
+
+/* ---------- Event row ---------- */
+.event-row-meta .status-draf{color:var(--violet)}
+.event-row-actions{flex-wrap:wrap;justify-content:flex-end}
+@media(max-width:699px){
+  .event-row-actions{gap:2px}
+  .event-row-actions .icon-btn{width:32px;height:32px}
+  .event-row-actions .icon-btn svg{width:15px;height:15px}
+}
+.vote-mini.dynamic{grid-template-columns:repeat(auto-fit,minmax(84px,1fr))}
+.vote-mini-item .val{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.vote-mini-item .val small{margin-left:3px}
+
+/* ---------- Navigasi bawah admin: 5 tab utama ---------- */
+.admin-bottom-nav{grid-template-columns:repeat(5,1fr)}
+.admin-bottom-nav button{font-size:8.5px}
+@media(max-width:359px){.admin-bottom-nav button{font-size:8px}.admin-bottom-nav button svg{width:18px;height:18px}}
+
+/* ---------- Toast bertumpuk ---------- */
+.toast-root .toast{max-width:100%}
+@media(max-width:520px){
+  .toast-root{width:calc(100% - 24px);max-width:calc(100% - 24px);bottom:calc(14px + var(--safe-bottom))}
+  body.admin-page .toast-root{bottom:calc(84px + var(--safe-bottom))}
+  .toast-root .toast{width:100%;max-width:100%}
+}
+
+/* ---------- Login: label bar contoh lebih rapi (tidak pecah 3 baris) ---------- */
+.poll-bar-row{grid-template-columns:72px 1fr 34px;font-size:10px;line-height:1.35}
+
+/* ---------- Offline / mode lokal banner ---------- */
+.env-note{display:flex;align-items:flex-start;gap:9px;border-radius:13px;padding:11px 13px;font-size:11px;line-height:1.55;font-weight:600;margin-bottom:14px;background:var(--mid-soft);border:1px solid #efdca8;color:#765716}
+.env-note svg{width:15px;height:15px;flex:0 0 15px;margin-top:1px}
+.env-note.ok{background:var(--good-soft);border-color:#bfe7d2;color:#1d714a}
+.env-note.err{background:var(--bad-soft);border-color:#efc5c5;color:#8f3b3b}
+
+/* ---------- Aksesibilitas tambahan ---------- */
+.sr-only{position:absolute!important;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
+.admin-tab .login-foot{padding-top:28px;padding-bottom:8px}
+.skeleton{pointer-events:none}
+
+/* ============================================================
+ *  ANIMASI HIDUP — elemen bergerak halus di seluruh halaman
+ *  (dimatikan otomatis bila pengguna memilih reduced-motion)
+ * ============================================================ */
+.btn svg{transition:transform .2s var(--ease)}
+.btn:hover svg{transform:translateX(2px)}
+.icon-btn:hover svg{transform:scale(1.08)}
+.icon-btn svg{transition:transform .2s var(--ease)}
+
+@media (prefers-reduced-motion: no-preference){
+  /* Titik status hijau berdenyut — pseudo-element transform (tanpa repaint box-shadow) */
+  .pill .dot,.sheet-status .dot,.status-line .dot{position:relative}
+  .pill .dot::after,.sheet-status .dot::after,.status-line .dot::after{
+    content:'';position:absolute;inset:0;border-radius:50%;background:rgba(36,141,91,.42);
+    will-change:transform,opacity;animation:dotPing 2.4s ease-out infinite;
+  }
+  @keyframes dotPing{0%{transform:scale(1);opacity:.8}70%,100%{transform:scale(2.8);opacity:0}}
+
+  /* Logo sekolah mengambang pelan */
+  .brand-logo{animation:logoBob 5.5s ease-in-out infinite alternate}
+  @keyframes logoBob{
+    from{transform:translateY(0) rotate(-1.5deg)}
+    to{transform:translateY(-3px) rotate(1.5deg)}
+  }
+
+  /* Garis warna di kartu login mengalir */
+  .login-card::before{
+    background:linear-gradient(90deg,var(--lime),#ffc078,var(--violet),var(--lime));
+    background-size:300% 100%;
+    animation:barFlow 7s linear infinite;
+  }
+  @keyframes barFlow{to{background-position:-300% 0}}
+
+  /* Kartu hasil contoh & badge ungu melayang naik-turun */
+  .poll-mock{animation:floatCard 6.5s ease-in-out infinite alternate;will-change:transform}
+  @keyframes floatCard{
+    from{transform:rotate(-1.6deg) translateY(0)}
+    to{transform:rotate(-.5deg) translateY(-9px)}
+  }
+  .mock-float{animation:floatBadge 4.8s ease-in-out infinite alternate;will-change:transform}
+  @keyframes floatBadge{
+    from{transform:rotate(3deg) translateY(0)}
+    to{transform:rotate(1.2deg) translateY(-8px)}
+  }
+
+  /* Judul besar "arah acara." berpendar oranye */
+  .story-copy h1 .accent{animation:accentGlow 3.4s ease-in-out infinite alternate}
+  @keyframes accentGlow{
+    from{text-shadow:0 0 0 rgba(255,138,31,0)}
+    to{text-shadow:0 0 26px rgba(255,138,31,.6),0 0 60px rgba(255,138,31,.25)}
+  }
+
+  /* Bulatan cahaya di kartu acara aktif & banner siswa bergeser pelan */
+  .active-event-card::before,.event-banner::before{animation:glowDrift 9s ease-in-out infinite alternate;will-change:transform}
+  @keyframes glowDrift{
+    from{transform:translate3d(0,0,0) scale(1)}
+    to{transform:translate3d(-46px,34px,0) scale(1.18)}
+  }
+
+  /* Ikon centang berdenyut halus saat pilihan dipilih */
+  .choice:has(input:checked) .choice-check{animation:checkPop .32s var(--ease)}
+  @keyframes checkPop{0%{transform:scale(.7)}60%{transform:scale(1.12)}100%{transform:scale(1)}}
+
+  /* Kartu statistik terangkat halus saat disentuh */
+  @media (hover:hover){
+    .stat-card{transition:transform .22s var(--ease),box-shadow .22s var(--ease)}
+    .stat-card:hover{transform:translateY(-3px);box-shadow:var(--shadow-md)}
+  }
+
+  /* Kilau kartu statistik utama — transform saja (tanpa repaint background-position) */
+  .stat-card.accent::after{
+    content:'';position:absolute;top:-25%;bottom:-25%;left:0;width:52%;pointer-events:none;
+    background:linear-gradient(105deg,transparent,rgba(255,255,255,.16) 45%,rgba(255,255,255,.22) 50%,transparent);
+    transform:translate3d(-160%,0,0) skewX(-14deg);will-change:transform;
+    animation:cardSheen 6s ease-in-out infinite;
+  }
+  @keyframes cardSheen{0%,55%{transform:translate3d(-160%,0,0) skewX(-14deg)}100%{transform:translate3d(320%,0,0) skewX(-14deg)}}
+
+  /* Halaman masuk dengan lembut */
+  .screen.is-active{animation:screenIn .4s var(--ease)}
+}
+
+@media (prefers-reduced-motion: reduce){
+  /* Animasi UI dekoratif dimatikan saat mode hemat gerakan */
+  .pill .dot::after,.brand-logo,.login-card::before,.poll-mock,.mock-float,.story-copy h1 .accent,.active-event-card::before,.event-banner::before,.stat-card.accent::after{animation:none!important}
+  /* Latar belakang (aurora, kubus 3D, partikel) tetap bergerak sesuai permintaan — hanya transform, ringan */
+  .bg-motion i{animation-duration:var(--dur,16s)!important;animation-iteration-count:infinite!important}
+  .bg-sparks i{animation-duration:var(--dur,15s)!important;animation-iteration-count:infinite!important}
+  .bg-3d .cube{animation-duration:var(--dur,20s)!important;animation-iteration-count:infinite!important}
+}

@@ -1,0 +1,378 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#111a2b">
+  <meta name="color-scheme" content="light">
+  <title>SMK WIRASABA — Aspirasi Acara Sekolah</title>
+  <meta name="description" content="Ruang aspirasi siswa SMK WIRASABA. Pilih aspirasi acara sekolah, satu NIS satu suara. Hasil langsung terlihat dan data tercatat otomatis di Google Sheets.">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="Voting Wirasaba">
+  <meta name="mobile-web-app-capable" content="yes">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" type="image/png" sizes="192x192" href="assets/icon.png">
+  <link rel="icon" type="image/png" sizes="512x512" href="icons/icon-512.png">
+  <link rel="shortcut icon" type="image/png" href="assets/icon.png">
+  <link rel="apple-touch-icon" href="icons/icon-180.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,600;12..96,700;12..96,800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/base.css">
+  <link rel="stylesheet" href="css/login.css">
+  <link rel="stylesheet" href="css/user.css">
+  <link rel="stylesheet" href="css/admin.css">
+  <link rel="stylesheet" href="css/extra.css">
+</head>
+<body>
+<div class="bg-motion" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+<div class="bg-sparks" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+<div class="bg-3d" aria-hidden="true">
+  <span class="cube cube-a"><i></i><i></i><i></i><i></i><i></i><i></i></span>
+  <span class="cube cube-b"><i></i><i></i><i></i><i></i><i></i><i></i></span>
+  <span class="cube cube-c"><i></i><i></i><i></i><i></i><i></i><i></i></span>
+  <span class="cube cube-d"><i></i><i></i><i></i><i></i><i></i><i></i></span>
+</div>
+<a class="skip-link" href="#main">Lewati ke konten utama</a>
+
+<svg width="0" height="0" style="position:absolute;overflow:hidden" aria-hidden="true" focusable="false">
+  <defs>
+    <symbol id="i-spark" viewBox="0 0 24 24"><path d="M12 2.4l2.5 7.1 7.1 2.5-7.1 2.5L12 21.6l-2.5-7.1L2.4 12l7.1-2.5L12 2.4Z" fill="currentColor"/></symbol>
+    <symbol id="i-arrow" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-arrow-left" viewBox="0 0 24 24"><path d="M19 12H5M11 6l-6 6 6 6" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-lock" viewBox="0 0 24 24"><rect x="4.5" y="10.5" width="15" height="10" rx="2.5" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M8 10.5V7.7a4 4 0 0 1 8 0v2.8M12 14.4v2.4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></symbol>
+    <symbol id="i-eye" viewBox="0 0 24 24"><path d="M2.5 12S6 5.8 12 5.8 21.5 12 21.5 12 18 18.2 12 18.2 2.5 12 2.5 12Z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><circle cx="12" cy="12" r="3" fill="none" stroke="currentColor" stroke-width="1.8"/></symbol>
+    <symbol id="i-eye-off" viewBox="0 0 24 24"><path d="M3 3l18 18M10.6 6.1A9.8 9.8 0 0 1 12 6c6 0 9.5 6 9.5 6a16 16 0 0 1-2.5 3.2M6.3 6.7C3.9 8.3 2.5 12 2.5 12S6 18 12 18a9.7 9.7 0 0 0 4.2-.9M9.9 9.9a3 3 0 0 0 4.2 4.2" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-check" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-shield" viewBox="0 0 24 24"><path d="M12 3l7.5 3v5.5c0 4.6-3.1 7.8-7.5 9.5-4.4-1.7-7.5-4.9-7.5-9.5V6L12 3Z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/><path d="M8.8 12.1l2.2 2.2 4.2-4.4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-user" viewBox="0 0 24 24"><circle cx="12" cy="8" r="3.6" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M5 20c.6-3.8 3.4-6 7-6s6.4 2.2 7 6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></symbol>
+    <symbol id="i-users" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.2" fill="none" stroke="currentColor" stroke-width="1.7"/><path d="M3.2 19.5c.5-3.1 2.8-5 5.8-5s5.3 1.9 5.8 5M16.3 5.2a3.2 3.2 0 0 1 0 6.1M17.6 14.8c2.1.5 3.5 2.1 3.9 4.7" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></symbol>
+    <symbol id="i-calendar" viewBox="0 0 24 24"><rect x="3.5" y="5.2" width="17" height="15.3" rx="3" fill="none" stroke="currentColor" stroke-width="1.7"/><path d="M3.5 10h17M8 3.5v3.4M16 3.5v3.4" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></symbol>
+    <symbol id="i-chart" viewBox="0 0 24 24"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></symbol>
+    <symbol id="i-archive" viewBox="0 0 24 24"><rect x="3.5" y="4.5" width="17" height="5" rx="1.7" fill="none" stroke="currentColor" stroke-width="1.7"/><path d="M5.5 9.5v8.5a2 2 0 0 0 2 2h9a2 2 0 0 0 2-2V9.5M10 13.5h4" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></symbol>
+    <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
+    <symbol id="i-search" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6.2" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M15.2 15.2L20 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></symbol>
+    <symbol id="i-download" viewBox="0 0 24 24"><path d="M12 3.5v12M7.5 11.5l4.5 4.5 4.5-4.5M4 20.5h16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-upload" viewBox="0 0 24 24"><path d="M12 20.5v-12M7.5 12.5L12 8l4.5 4.5M4 4h16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-sheet" viewBox="0 0 24 24"><path d="M6 3.5h8l4.5 4.5v12.5H6V3.5Z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/><path d="M14 3.5V8h4.5M9 12h6M9 15.5h6M9 19h3" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></symbol>
+    <symbol id="i-code" viewBox="0 0 24 24"><path d="M8 7l-5 5 5 5M16 7l5 5-5 5M13.5 4.5l-3 15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-refresh" viewBox="0 0 24 24"><path d="M20 11.5A8 8 0 1 0 18 17M20 5.5v6h-6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-edit" viewBox="0 0 24 24"><path d="M4 20h4l10.5-10.5a2.1 2.1 0 0 0-4-4L4 16v4Z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M13.5 6.5l4 4" fill="none" stroke="currentColor" stroke-width="1.8"/></symbol>
+    <symbol id="i-play" viewBox="0 0 24 24"><path d="M7 4.5l13 7.5-13 7.5V4.5Z" fill="currentColor"/></symbol>
+    <symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/></symbol>
+    <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="1.7"/><path d="M12 10.5V17M12 7.2v.6" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/></symbol>
+    <symbol id="i-trash" viewBox="0 0 24 24"><path d="M4.5 6.5h15M9.2 6.5V4.7A1.2 1.2 0 0 1 10.4 3.5h3.2a1.2 1.2 0 0 1 1.2 1.2v1.8M6.5 6.5l.8 13a1.4 1.4 0 0 0 1.4 1.3h6.6a1.4 1.4 0 0 0 1.4-1.3l.8-13M10 11v6M14 11v6" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-alert" viewBox="0 0 24 24"><path d="M12 3.5L22 20.5H2L12 3.5Z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/><path d="M12 9.5v5M12 17.8v.5" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/></symbol>
+    <symbol id="i-logout" viewBox="0 0 24 24"><path d="M10 5H5.5v14H10M15 8l4 4-4 4M9 12h10" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-external" viewBox="0 0 24 24"><path d="M14 4h6v6M20 4l-9 9M18 13v5.5a1.5 1.5 0 0 1-1.5 1.5h-11A1.5 1.5 0 0 1 4 18.5v-11A1.5 1.5 0 0 1 5.5 6H11" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-copy" viewBox="0 0 24 24"><rect x="8.5" y="8.5" width="11" height="11" rx="2" fill="none" stroke="currentColor" stroke-width="1.7"/><path d="M15.5 8.5v-2a2 2 0 0 0-2-2h-7a2 2 0 0 0-2 2v7a2 2 0 0 0 2 2h2" fill="none" stroke="currentColor" stroke-width="1.7"/></symbol>
+    <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="1.7"/><path d="M12 7v5.5l3.5 2" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-layers" viewBox="0 0 24 24"><path d="M12 3l9 5-9 5-9-5 9-5Z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/><path d="M3 12.5l9 5 9-5M3 16.5l9 5 9-5" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/></symbol>
+    <symbol id="i-minus" viewBox="0 0 24 24"><path d="M5 12h14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
+    <symbol id="i-vote" viewBox="0 0 24 24"><path d="M4 12.5l4.2 4.2L20 5" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/><path d="M3 20.5h18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/></symbol>
+    <symbol id="i-ballot" viewBox="0 0 24 24"><rect x="4" y="10" width="16" height="10.5" rx="2.4" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M7.5 10V5.6A1.6 1.6 0 0 1 9.1 4h5.8a1.6 1.6 0 0 1 1.6 1.6V10M9.5 14.8l1.7 1.7 3.4-3.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-settings" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3.2" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M12 3v2.4M12 18.6V21M3 12h2.4M18.6 12H21M5.6 5.6l1.7 1.7M16.7 16.7l1.7 1.7M18.4 5.6l-1.7 1.7M7.3 16.7l-1.7 1.7" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></symbol>
+    <symbol id="i-star" viewBox="0 0 24 24"><path d="M12 3l2.7 5.8 6.3.8-4.6 4.4 1.2 6.2L12 17.3l-5.6 2.9 1.2-6.2L3 9.6l6.3-.8L12 3Z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/></symbol>
+    <symbol id="i-database" viewBox="0 0 24 24"><ellipse cx="12" cy="5.5" rx="8" ry="3" fill="none" stroke="currentColor" stroke-width="1.7"/><path d="M4 5.5v6c0 1.7 3.6 3 8 3s8-1.3 8-3v-6M4 11.5v6c0 1.7 3.6 3 8 3s8-1.3 8-3v-6" fill="none" stroke="currentColor" stroke-width="1.7"/></symbol>
+    <symbol id="i-arrow-up" viewBox="0 0 24 24"><path d="M12 19V5M6 11l6-6 6 6" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-install" viewBox="0 0 24 24"><rect x="6" y="2.5" width="12" height="19" rx="3" fill="none" stroke="currentColor" stroke-width="1.7"/><path d="M12 7v7M9 11.2l3 3 3-3M10.5 18.2h3" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-whatsapp" viewBox="0 0 24 24"><path d="M12.04 2.4A9.55 9.55 0 0 0 3.8 16.72L2.4 21.6l5-1.32A9.55 9.55 0 1 0 12.04 2.4Zm0 1.8a7.75 7.75 0 0 1 0 15.5 7.7 7.7 0 0 1-3.95-1.08l-.3-.18-2.95.78.79-2.88-.2-.3A7.75 7.75 0 0 1 12.04 4.2Zm-3.2 3.6c-.18 0-.47.07-.72.34-.25.27-.93.91-.93 2.22 0 1.3.96 2.57 1.09 2.75.13.18 1.87 2.85 4.53.44.64.25 1.14.4 1.53.51.64.18 1.22.16 1.68.1.51-.08 1.57-.64 1.8-1.27.22-.63.22-1.17.15-1.28-.07-.11-.25-.18-.53-.31-.27-.13-1.58-.78-1.83-.87-.24-.1-.42-.14-.6.13-.18.27-.7.87-.85 1.05-.16.18-.32.2-.59.07-.27-.14-1.11-.41-2.1-1.3-.78-.7-1.3-1.55-1.45-1.82-.14-.27-.01-.42.12-.55.13-.14.27-.32.4-.48.14-.16.18-.27.27-.45.09-.18.04-.34-.02-.47-.07-.13-.6-1.44-.82-1.97-.21-.52-.43-.45-.6-.46h-.52Z" fill="currentColor"/></symbol>
+  </defs>
+</svg>
+
+<main id="main">
+  <!-- ============ LOGIN ============ -->
+  <section class="screen is-active" id="screen-login" aria-labelledby="login-title">
+    <div class="login-page">
+      <div class="wrap">
+        <div class="login-top">
+          <a class="brand" href="#" aria-label="SMK WIRASABA">
+            <span class="brand-mark"><img class="brand-logo" src="assets/logo.png" alt="" width="42" height="42" decoding="async"></span>
+            <span class="brand-text">
+              <span class="brand-name">SMK WIRASABA</span>
+              <span class="brand-sub">Ruang Suara Siswa</span>
+            </span>
+          </a>
+          <button class="pill login-mode-pill" type="button" id="login-mode-pill" title="Status penyimpanan data"><span class="dot"></span><span id="login-mode-text">Memuat…</span></button>
+        </div>
+      </div>
+      <div class="wrap login-shell">
+        <div class="login-story">
+          <div class="story-top">
+            <div>
+              <span class="eyebrow on-dark">Voting resmi sekolah</span>
+              <p class="story-season">Dengar siswa. Perbaiki acara.</p>
+            </div>
+            <span class="pill dark"><span class="dot"></span>Live</span>
+          </div>
+          <div class="story-copy">
+            <h1>Suaramu, <span class="accent">arah acara.</span></h1>
+            <p>Tentukan aspirasi acara sekolah dengan jujur. Hasilnya langsung terlihat, tercatat rapi, dan membantu panitia membuat acara berikutnya lebih baik.</p>
+            <div class="story-metrics">
+              <span class="story-chip"><svg aria-hidden="true"><use href="#i-shield"/></svg>Rahasia untuk siswa</span>
+              <span class="story-chip"><svg aria-hidden="true"><use href="#i-users"/></svg>Satu NIS, satu suara</span>
+              <span class="story-chip"><svg aria-hidden="true"><use href="#i-chart"/></svg>Hasil real-time</span>
+            </div>
+          </div>
+          <div class="story-visual" aria-hidden="true">
+            <div class="poll-mock">
+              <div class="poll-mock-head">
+                <div>
+                  <span>Aspirasi acara</span>
+                  <h3 id="mock-event-name">Aspirasi Acara Sekolah</h3>
+                </div>
+                <span class="pill green" style="padding:5px 8px;font-size:9px">Aktif</span>
+              </div>
+              <div class="poll-bars" id="mock-bars">
+                <div class="poll-bar-row"><span>Ketua OSIS Putra</span><span class="poll-bar"><i style="width:64%;background:var(--good)"></i></span><b>64%</b></div>
+                <div class="poll-bar-row"><span>Ketua OSIS Putri</span><span class="poll-bar"><i style="width:24%;background:var(--mid)"></i></span><b>24%</b></div>
+                <div class="poll-bar-row"><span>Wakil Ketua</span><span class="poll-bar"><i style="width:12%;background:var(--bad)"></i></span><b>12%</b></div>
+              </div>
+              <span class="mock-note"><svg aria-hidden="true"><use href="#i-spark"/></svg>Suara yang didengar</span>
+            </div>
+            <div class="mock-float">
+              <strong>100%</strong>
+              <span>suara tercatat otomatis untuk panitia.</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="login-panel">
+          <div class="login-card">
+            <span class="eyebrow">Masuk</span>
+            <h2 id="login-title">Ruang suara siswa.</h2>
+            <p class="login-sub">Cukup masukkan kata sandi dari panitia. Siswa langsung memilih aspirasi, panitia langsung membuka panel admin.</p>
+            <form class="login-form" id="login-form" novalidate>
+              <div class="field">
+                <label for="login-password">Kata sandi</label>
+                <div class="input-wrap with-icon with-trailing">
+                  <svg aria-hidden="true"><use href="#i-lock"/></svg>
+                  <input class="input" id="login-password" name="password" type="password" placeholder="Masukkan kata sandi" autocomplete="current-password" enterkeyhint="go" spellcheck="false" aria-describedby="login-error">
+                  <div class="trailing">
+                    <button class="input-action" type="button" id="toggle-password" aria-label="Tampilkan kata sandi" aria-pressed="false">
+                      <svg aria-hidden="true"><use href="#i-eye"/></svg>
+                    </button>
+                  </div>
+                </div>
+              </div>
+              <div class="form-alert" id="login-error" role="alert">
+                <svg aria-hidden="true"><use href="#i-alert"/></svg>
+                <span id="login-error-text">Kata sandi tidak sesuai. Coba lagi atau hubungi panitia.</span>
+              </div>
+              <button class="btn dark lg block login-btn" type="submit" id="login-submit">
+                <span>Masuk ke ruang aspirasi</span>
+                <svg aria-hidden="true"><use href="#i-arrow"/></svg>
+              </button>
+              <div class="login-helper">
+                <a href="#bantuan-login" id="forgot-password">Lupa kata sandi?</a>
+                <span class="theme-chip"><svg width="12" height="12" aria-hidden="true"><use href="#i-shield"/></svg>Privasi terjaga</span>
+              </div>
+            </form>
+            <div class="login-note">
+              <svg aria-hidden="true"><use href="#i-shield"/></svg>
+              <div><strong>Satu pintu, aman.</strong> Siswa masuk dengan kata sandi siswa, panitia dengan kata sandi admin. Nama, NIS, dan kelas hanya dipakai panitia untuk memastikan satu siswa memberi satu suara.</div>
+            </div>
+            <div class="install-row" id="install-row" hidden>
+              <span class="install-row-copy"><strong>Pasang aplikasi voting</strong><span>Tambah ke layar utama HP</span></span>
+              <button class="btn soft sm" type="button" id="login-install"><svg aria-hidden="true"><use href="#i-install"/></svg>Pasang</button>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="wrap">
+        <div class="login-foot">
+          <span>&copy; 2026 SMK WIRASABA. Dibuat untuk mendengar.</span>
+          <span class="login-foot-links">Data tersimpan otomatis di Google Sheets sekolah.</span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ STUDENT ============ -->
+  <section class="screen" id="screen-user" aria-labelledby="user-page-title" aria-hidden="true">
+    <header class="appbar">
+      <div class="wrap appbar-inner">
+        <a class="brand" href="#" id="user-brand" aria-label="SMK WIRASABA">
+          <span class="brand-mark"><img class="brand-logo" src="assets/logo.png" alt="" width="42" height="42" decoding="async"></span>
+          <span class="brand-text"><span class="brand-name">SMK WIRASABA</span><span class="brand-sub">Ruang Suara Siswa</span></span>
+        </a>
+        <div class="appbar-right">
+          <span class="event-chip" id="user-event-chip"><span class="dot"></span><span>Memuat acara</span></span>
+          <button class="icon-btn" type="button" id="user-install" aria-label="Pasang aplikasi" title="Pasang aplikasi"><svg aria-hidden="true"><use href="#i-install"/></svg></button>
+          <button class="icon-btn" type="button" id="user-logout" aria-label="Keluar dari ruang aspirasi" title="Keluar"><svg aria-hidden="true"><use href="#i-logout"/></svg></button>
+        </div>
+      </div>
+      <div class="user-steps">
+        <div class="wrap">
+          <div class="steps" id="user-steps" aria-label="Progres pengisian">
+            <div class="step active" data-step="1"><span class="num">1</span><span class="lbl">Identitas</span></div>
+            <div class="step" data-step="2"><span class="num">2</span><span class="lbl">Pilihan</span></div>
+            <div class="step" data-step="3"><span class="num">3</span><span class="lbl">Hasil</span></div>
+          </div>
+        </div>
+      </div>
+    </header>
+
+    <div class="page">
+      <div class="flow-wrap">
+        <div class="flow-card">
+          <div class="event-banner" id="user-event-banner">
+            <span class="eyebrow on-dark">Acara yang dipilih</span>
+            <h2 id="user-event-title">Memuat acara...</h2>
+            <p class="event-desc" id="user-event-desc" hidden></p>
+            <div class="event-meta">
+              <span><svg aria-hidden="true"><use href="#i-calendar"/></svg><span id="user-event-date">—</span></span>
+              <span><svg aria-hidden="true"><use href="#i-users"/></svg><span id="user-event-total">0 suara masuk</span></span>
+            </div>
+          </div>
+          <div class="flow-body">
+            <div class="verify-identity" id="verify-identity" hidden>
+              <div class="who">
+                <span class="avatar" id="verify-avatar">SW</span>
+                <div><strong id="verify-name">Nama siswa</strong><span id="verify-meta">NIS · Kelas</span></div>
+              </div>
+              <button class="link-btn" type="button" id="verify-edit">Ubah data</button>
+            </div>
+
+            <!-- Step 1 -->
+            <div class="user-step" id="user-step-identity">
+              <div class="flow-head">
+                <div class="step-kicker">Langkah 1 dari 3</div>
+                <h1 id="user-page-title">Kenalan dulu, yuk.</h1>
+                <p>Masukkan data yang sesuai dengan daftar kelas. Data ini memastikan suaramu tercatat satu kali dan tidak tertukar dengan siswa lain.</p>
+              </div>
+              <form class="identity-form form-stack" id="identity-form" novalidate>
+                <div class="form-grid two">
+                  <div class="field">
+                    <label for="student-nis">NIS <span class="required" aria-hidden="true">*</span></label>
+                    <div class="input-wrap with-icon">
+                      <svg aria-hidden="true"><use href="#i-users"/></svg>
+                      <input class="input" id="student-nis" name="nis" type="text" inputmode="numeric" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="Contoh: 242501234" minlength="9" maxlength="24" aria-describedby="nis-help nis-error" required>
+                    </div>
+                    <p class="field-help" id="nis-help">Minimal 9 digit angka, sesuai kartu pelajar.</p>
+                    <div class="field-error" id="nis-error"></div>
+                  </div>
+                  <div class="field">
+                    <label for="student-name">Nama lengkap <span class="required" aria-hidden="true">*</span></label>
+                    <div class="input-wrap with-icon">
+                      <svg aria-hidden="true"><use href="#i-user"/></svg>
+                      <input class="input" id="student-name" name="nama" type="text" autocomplete="name" autocapitalize="characters" placeholder="Contoh: MUHAMMAD HASBY IRWAN SAH" maxlength="60" aria-describedby="name-error" required>
+                    </div>
+                    <div class="field-error" id="name-error"></div>
+                  </div>
+                </div>
+                <div class="field">
+                  <label for="student-class">Kelas <span class="required" aria-hidden="true">*</span></label>
+                  <div class="input-wrap with-icon">
+                    <svg aria-hidden="true"><use href="#i-layers"/></svg>
+                    <input class="input" id="student-class" name="kelas" type="text" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="Contoh: XI TKJ 1" maxlength="24" aria-describedby="class-error" required>
+                  </div>
+                  <div class="field-error" id="class-error"></div>
+                </div>
+                <button class="btn dark lg block" type="submit" id="identity-submit">
+                  <span>Lanjut pilih aspirasi</span>
+                  <svg aria-hidden="true"><use href="#i-arrow"/></svg>
+                </button>
+                <div class="form-privacy">
+                  <svg aria-hidden="true"><use href="#i-shield"/></svg>
+                  <div>Data hanya dipakai untuk rekap panitia dan tercatat di Google Sheets sekolah. Pilihanmu tidak ditampilkan ke siswa lain.</div>
+                </div>
+              </form>
+            </div>
+
+            <!-- Step 2 -->
+            <div class="user-step" id="user-step-vote" hidden>
+              <div class="flow-head">
+                <div class="step-kicker">Langkah 2 dari 3</div>
+                <h1>Pilih aspirasimu untuk acara ini.</h1>
+                <p>Pilih satu pilihan yang paling mewakili. Setelah dikirim, suara tidak dapat diubah.</p>
+              </div>
+              <form id="vote-form" novalidate>
+                <div class="choice-grid" id="choice-grid" role="radiogroup" aria-label="Pilih aspirasi acara"></div>
+                <div class="vote-note" id="vote-error" role="alert" hidden>
+                  <svg aria-hidden="true"><use href="#i-alert"/></svg>
+                  <span>Pilih salah satu pilihan terlebih dahulu.</span>
+                </div>
+                <div class="submit-dock">
+                  <button class="btn dark lg" type="submit" id="vote-submit" disabled>
+                    <span>Kirim suara</span>
+                    <svg aria-hidden="true"><use href="#i-arrow"/></svg>
+                  </button>
+                  <span class="submit-meta">Satu NIS hanya bisa memberi satu suara untuk acara ini. Pastikan pilihanmu sudah yakin.</span>
+                </div>
+              </form>
+              <div class="vote-note">
+                <svg aria-hidden="true"><use href="#i-info"/></svg>
+                <span>Suara yang jujur membantu panitia menyiapkan acara berikutnya yang lebih baik.</span>
+              </div>
+            </div>
+
+            <!-- Step 3 -->
+            <div class="user-step" id="user-step-result" hidden>
+              <div class="success-hero">
+                <div class="success-badge"><svg aria-hidden="true"><use href="#i-check"/></svg></div>
+                <h1 id="result-title">Suara kamu sudah sampai.</h1>
+                <p id="result-subtitle">Terima kasih sudah memilih. Hasil di bawah diperbarui dari suara seluruh siswa untuk acara ini.</p>
+                <div class="chosen-recap" id="chosen-recap"></div>
+              </div>
+              <div class="result-card" id="result-card">
+                <div class="result-card-head">
+                  <h2>Hasil sementara</h2>
+                  <span class="live-status"><span class="dot"></span><span id="result-updated">Baru diperbarui</span></span>
+                </div>
+                <div class="result-layout">
+                  <div class="donut-wrap">
+                    <div class="donut" id="user-donut" role="img" aria-label="Diagram hasil voting">
+                      <div class="donut-center"><strong id="user-total">0</strong><span>Total suara</span></div>
+                    </div>
+                  </div>
+                  <div class="result-bars" id="user-result-bars"></div>
+                </div>
+                <div class="result-total-line"><span><strong id="user-total-2">0</strong> suara tercatat</span><span id="user-last-vote">—</span></div>
+                <div class="result-actions">
+                  <button class="btn soft sm" type="button" id="refresh-results"><svg aria-hidden="true"><use href="#i-refresh"/></svg>Muat ulang hasil</button>
+                  <button class="btn ghost sm" type="button" id="result-logout"><svg aria-hidden="true"><use href="#i-logout"/></svg>Selesai &amp; keluar</button>
+                </div>
+              </div>
+              <div class="result-hidden" id="result-hidden" hidden>
+                <div class="empty-icon"><svg aria-hidden="true"><use href="#i-lock"/></svg></div>
+                <h2>Hasil disembunyikan panitia.</h2>
+                <p>Suaramu sudah tercatat. Persentase hasil voting untuk acara ini tidak ditampilkan kepada siswa.</p>
+                <button class="btn soft sm" type="button" id="result-logout-2"><svg aria-hidden="true"><use href="#i-logout"/></svg>Selesai &amp; keluar</button>
+              </div>
+            </div>
+
+            <div class="empty-state" id="user-empty" hidden>
+              <div class="empty-icon"><svg aria-hidden="true"><use href="#i-calendar"/></svg></div>
+              <h2>Belum ada acara aktif.</h2>
+              <p id="user-empty-text">Panitia belum membuka voting baru. Silakan coba lagi nanti atau hubungi panitia acara sekolah.</p>
+              <div class="result-actions" style="justify-content:center">
+                <button class="btn soft" type="button" id="empty-retry"><svg aria-hidden="true"><use href="#i-refresh"/></svg>Coba lagi</button>
+                <a class="btn ghost" id="empty-wa" href="#" target="_blank" rel="noopener noreferrer"><svg aria-hidden="true"><use href="#i-whatsapp"/></svg>Hubungi panitia</a>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="login-foot" style="padding-top:16px"><span>SMK WIRASABA · Setiap suara berarti.</span><span>Hubungi panitia bila data belum sesuai.</span></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ ADMIN ============ -->
+  <section class="screen" id="screen-admin" aria-label="Dashboard admin" aria-hidden="true">
+    <div id="admin-root"></div>
+  </section>
+</main>
+
+<div class="toast-root" id="toast-root" aria-live="polite" aria-atomic="false"></div>
+<div class="modal-root" id="modal-root" aria-hidden="true"></div>
+<div class="progress-overlay" id="progress-overlay" aria-hidden="true"></div>
+<button class="scroll-top" id="scroll-top" type="button" aria-label="Kembali ke atas"><svg aria-hidden="true"><use href="#i-arrow-up"/></svg></button>
+
+<script src="vendor/xlsx.full.min.js" defer></script>
+<script src="js/config.js" defer></script>
+<script src="js/store.js" defer></script>
+<script src="js/app.js" defer></script>
+</body>
+</html>

@@ -1,0 +1,942 @@
+/*************************************************************************
+ *  VOTING ACARA — SMK WIRASABA
+ *  Backend ADMIN (versi lengkap dengan token sesi)
+ *
+ *  File ini adalah pengganti Code.gs bila Anda ingin fitur admin
+ *  langsung mengubah Spreadsheet (kelola acara, pilihan, siswa,
+ *  password). Semua data dikirim ke browser dalam bentuk JSON.
+ *
+ *  Deployment:
+ *    Execute as : Me
+ *    Who has access : Anyone   (wajib, karena web memanggil dari browser)
+ *
+ *  Keamanan: token sesi admin (acak, kadaluarsa 8 jam) dibuat di server
+ *  setelah password admin benar. Password tidak pernah disimpan di
+ *  browser setelah login.
+ *************************************************************************/
+
+var CFG = {
+  SHEET_ACARA: 'Acara',
+  SHEET_PILIHAN: 'Pilihan',
+  SHEET_VOTING: 'Voting',
+  SHEET_SISWA: 'Data Siswa',
+  SHEET_ADMIN: 'Admin',
+  SHEET_STAT: 'Statistik',
+
+  NAMA_SEKOLAH: 'SMK WIRASABA',
+  ACARA_PERTAMA: 'Aspirasi Acara Sekolah',
+  ADMIN_CONTACT: '+6283190500505',
+
+  DEFAULT_ADMIN_PASSWORD: '2627oska',
+  DEFAULT_USER_PASSWORD: '123456',
+
+  LOGIN_MAX_ATTEMPTS: 6,
+  LOGIN_WINDOW_MS: 10 * 60 * 1000,
+  LOGIN_LOCK_MS: 5 * 60 * 1000,
+
+  NIS_MIN_LENGTH: 9,
+  CACHE_TTL: 3,
+  SESSION_TTL_SEC: 8 * 60 * 60,
+
+  DEFAULT_PILIHAN: [
+    'Ketua OSIS Putra',
+    'Ketua OSIS Putri',
+    'Wakil Ketua OSIS',
+    'Sekretaris',
+    'Bendahara'
+  ]
+};
+
+var HEADERS = {
+  acara: ['ID', 'Nama Acara', 'Deskripsi', 'Status', 'Tampil Persentase', 'Dibuat', 'Diperbarui'],
+  pilihan: ['ID Pilihan', 'ID Acara', 'Urutan', 'Nama Pilihan', 'Keterangan', 'Aktif'],
+  voting: ['Waktu', 'ID Acara', 'Nama Acara', 'NIS', 'Nama Pemilih', 'Kelas', 'Pilihan', 'ID Pilihan'],
+  siswa: ['NIS', 'Nama', 'Kelas', 'Status', 'Keterangan'],
+  admin: ['ID', 'Pengguna', 'Password (Hash)', 'Peran', 'Dibuat']
+};
+
+/* ============================ ENTRY POINT ============================ */
+
+function doGet() {
+  return jsonResponse_({
+    ok: true,
+    service: 'voting-acara-smk-wirasaba-admin',
+    message: 'API aktif. Gunakan POST dengan payload JSON.',
+    time: new Date().toISOString()
+  });
+}
+
+function doPost(e) {
+  try {
+    var body = (e && e.postData && e.postData.contents) || '{}';
+    var parsed = JSON.parse(body);
+    return jsonResponse_(handleRequest_({ action: String(parsed.action || ''), payload: parsed.data || {} }));
+  } catch (err) {
+    return jsonResponse_({ ok: false, code: 'SERVER_ERROR', message: 'Terjadi kesalahan server: ' + (err && err.message ? err.message : err) });
+  }
+}
+
+function handleRequest_(req) {
+  var action = req.action;
+  ensureSetup_();
+
+  var map = {
+    bootstrap: fnBootstrap_,
+    login: fnLogin_,
+    vote: fnVote_,
+    adminData: fnAdminData_,
+    adminList: fnAdminList_,
+    saveAcara: fnSaveAcara_,
+    setActiveAcara: fnSetActiveAcara_,
+    deleteAcara: fnDeleteAcara_,
+    savePilihan: fnSavePilihan_,
+    deletePilihan: fnDeletePilihan_,
+    saveSiswa: fnSaveSiswa_,
+    deleteSiswa: fnDeleteSiswa_,
+    importSiswa: fnImportSiswa_,
+    deleteVote: fnDeleteVote_,
+    deleteAllVotes: fnDeleteAllVotes_,
+    changePassword: fnChangePassword_,
+    adminLogout: fnAdminLogout_
+  };
+  var fn = map[action];
+  if (!fn) return fail_('UNKNOWN_ACTION', 'Aksi tidak dikenali: ' + action);
+
+  try {
+    return fn(req.payload || {});
+  } catch (err) {
+    if (err && err.userMessage) {
+      return { ok: false, code: err.code || 'ERROR', message: err.userMessage, data: err.data };
+    }
+    return { ok: false, code: 'SERVER_ERROR', message: 'Terjadi kesalahan: ' + (err && err.message ? err.message : err) };
+  }
+}
+
+/* ============================ INISIALISASI ============================ */
+
+function ss_() {
+  var active = SpreadsheetApp.getActiveSpreadsheet();
+  if (active) return active;
+  var id = PropertiesService.getScriptProperties().getProperty('SPREADSHEET_ID');
+  if (!id) throw new Error('SPREADSHEET_ID belum diatur di Script Properties.');
+  return SpreadsheetApp.openById(id);
+}
+
+function setupSpreadsheet() {
+  ensureSetup_(true);
+  return { ok: true, message: 'Spreadsheet siap digunakan.' };
+}
+
+function ensureSetup_(force) {
+  var props = PropertiesService.getScriptProperties();
+  if (!force && props.getProperty('SETUP_DONE') === '1' && props.getProperty('SPREADSHEET_ID')) {
+    var s = ss_();
+    if (s.getSheetByName(CFG.SHEET_ACARA) && s.getSheetByName(CFG.SHEET_VOTING) && s.getSheetByName(CFG.SHEET_PILIHAN)) return;
+  }
+
+  var ss = ss_();
+  props.setProperty('SPREADSHEET_ID', ss.getId());
+
+  setPropDefault_(props, 'ADMIN_PASSWORD_HASH', sha256_(CFG.DEFAULT_ADMIN_PASSWORD));
+  setPropDefault_(props, 'USER_PASSWORD_HASH', sha256_(CFG.DEFAULT_USER_PASSWORD));
+  setPropDefault_(props, 'ADMIN_PASSWORD', '');
+  setPropDefault_(props, 'USER_PASSWORD', '');
+
+  ensureSheet_(ss, CFG.SHEET_ACARA, HEADERS.acara);
+  ensureSheet_(ss, CFG.SHEET_PILIHAN, HEADERS.pilihan);
+  ensureSheet_(ss, CFG.SHEET_VOTING, HEADERS.voting);
+  ensureSheet_(ss, CFG.SHEET_SISWA, HEADERS.siswa);
+  ensureSheet_(ss, CFG.SHEET_ADMIN, HEADERS.admin);
+  ensureSheet_(ss, CFG.SHEET_STAT, ['Keterangan', 'Nilai']);
+
+  var acaraSheet = ss.getSheetByName(CFG.SHEET_ACARA);
+  if (readObjects_(acaraSheet).length === 0) {
+    var idAcara = newId_('ACR');
+    appendObject_(acaraSheet, HEADERS.acara, {
+      'ID': idAcara,
+      'Nama Acara': CFG.ACARA_PERTAMA,
+      'Deskripsi': 'Pilih pilihan aspirasi terbaik Anda. Satu siswa hanya dapat memilih satu kali.',
+      'Status': 'Aktif',
+      'Tampil Persentase': 'Ya',
+      'Dibuat': new Date(),
+      'Diperbarui': new Date()
+    });
+    var pilihanSheet = ss.getSheetByName(CFG.SHEET_PILIHAN);
+    for (var i = 0; i < CFG.DEFAULT_PILIHAN.length; i++) {
+      appendObject_(pilihanSheet, HEADERS.pilihan, {
+        'ID Pilihan': newId_('PIL'),
+        'ID Acara': idAcara,
+        'Urutan': i + 1,
+        'Nama Pilihan': CFG.DEFAULT_PILIHAN[i],
+        'Keterangan': '',
+        'Aktif': 'Ya'
+      });
+    }
+  }
+
+  var adminSheet = ss.getSheetByName(CFG.SHEET_ADMIN);
+  if (readObjects_(adminSheet).length === 0) {
+    appendObject_(adminSheet, HEADERS.admin, {
+      'ID': 'ADM-1',
+      'Pengguna': 'admin',
+      'Password (Hash)': props.getProperty('ADMIN_PASSWORD_HASH'),
+      'Peran': 'admin',
+      'Dibuat': new Date()
+    });
+  }
+
+  props.setProperty('SETUP_DONE', '1');
+}
+
+function setPropDefault_(props, key, value) {
+  if (props.getProperty(key) === null) props.setProperty(key, value || '');
+}
+
+function ensureSheet_(ss, name, headers) {
+  var sh = ss.getSheetByName(name);
+  if (!sh) sh = ss.insertSheet(name);
+  var firstRow = sh.getRange(1, 1, 1, Math.max(headers.length, 1)).getValues()[0];
+  var empty = firstRow.join('') === '';
+  if (empty) {
+    sh.getRange(1, 1, 1, headers.length).setValues([headers]);
+    sh.getRange(1, 1, 1, headers.length)
+      .setBackground('#F97316').setFontColor('#FFFFFF').setFontWeight('bold')
+      .setVerticalAlignment('middle');
+    sh.setFrozenRows(1);
+    sh.autoResizeColumns(1, headers.length);
+  }
+  return sh;
+}
+
+/* ============================ PUBLIK ============================ */
+
+function fnBootstrap_() {
+  var cache = CacheService.getScriptCache();
+  var key = 'bootstrap_v1';
+  var cached = cache.get(key);
+  if (cached) {
+    try { return JSON.parse(cached); } catch (e) { /* abaikan */ }
+  }
+  var data = buildPublicData_();
+  cache.put(key, JSON.stringify(data), CFG.CACHE_TTL);
+  return data;
+}
+
+function buildPublicData_() {
+  var ss = ss_();
+  var acara = readObjects_(ss.getSheetByName(CFG.SHEET_ACARA));
+  var pilihan = readObjects_(ss.getSheetByName(CFG.SHEET_PILIHAN));
+  var voting = readObjects_(ss.getSheetByName(CFG.SHEET_VOTING));
+
+  var aktif = null;
+  for (var i = 0; i < acara.length; i++) {
+    if (String(acara[i]['Status'] || '').toLowerCase() === 'aktif') { aktif = acara[i]; break; }
+  }
+
+  var hasil = { adaAcara: false, acara: null, pilihan: [], totalSuara: 0, persentase: [], acaraIds: [] };
+  if (!aktif) return { ok: true, data: hasil };
+
+  var idAcara = String(aktif['ID']);
+  hasil.acaraIds = acara.map(function (a) { return { id: a['ID'], nama: a['Nama Acara'], status: a['Status'] || 'Aktif' }; });
+
+  var daftarPilihan = [];
+  for (var j = 0; j < pilihan.length; j++) {
+    var p = pilihan[j];
+    if (String(p['ID Acara']) !== idAcara) continue;
+    if (String(p['Aktif'] || 'Ya').toLowerCase() === 'tidak') continue;
+    daftarPilihan.push({
+      id: p['ID Pilihan'],
+      teks: p['Nama Pilihan'],
+      keterangan: p['Keterangan'] || '',
+      urutan: Number(p['Urutan']) || 0
+    });
+  }
+  daftarPilihan.sort(function (x, y) { return x.urutan - y.urutan; });
+
+  var hitung = {};
+  var total = 0;
+  for (var k = 0; k < voting.length; k++) {
+    var v = voting[k];
+    if (String(v['ID Acara']) !== idAcara) continue;
+    var pid = String(v['ID Pilihan'] || '');
+    hitung[pid] = (hitung[pid] || 0) + 1;
+    total++;
+  }
+
+  hasil.adaAcara = true;
+  hasil.acara = {
+    id: aktif['ID'],
+    nama: aktif['Nama Acara'],
+    deskripsi: aktif['Deskripsi'] || '',
+    tampilPersentase: isYes_(aktif['Tampil Persentase']),
+    dibuat: aktif['Dibuat'] ? String(aktif['Dibuat']) : ''
+  };
+  hasil.pilihan = daftarPilihan;
+  hasil.totalSuara = total;
+  // Persentase hanya dikirim ke publik bila diizinkan admin
+  if (isYes_(aktif['Tampil Persentase'])) {
+    hasil.persentase = daftarPilihan.map(function (p) {
+      var n = hitung[p.id] || 0;
+      return { id: p.id, teks: p.teks, jumlah: n, persen: total ? Math.round((n / total) * 1000) / 10 : 0 };
+    });
+    hasil.persentase.sort(function (x, y) { return y.jumlah - x.jumlah; });
+  }
+  return { ok: true, data: hasil };
+}
+
+/* ============================ LOGIN & SESI ============================ */
+
+function fnLogin_(p) {
+  var role = String(p.role || 'user').toLowerCase();
+  var password = String(p.password || '');
+  var props = PropertiesService.getScriptProperties();
+  var cache = CacheService.getScriptCache();
+  var ip = String(p.clientId || 'anon');
+  var keyLock = 'lock_' + role + '_' + ip;
+  var keyTry = 'try_' + role + '_' + ip;
+
+  if (cache.get(keyLock)) {
+    return fail_('LOCKED', 'Terlalu banyak percobaan. Coba lagi dalam beberapa menit atau hubungi admin ' + CFG.ADMIN_CONTACT);
+  }
+  if (!password) return fail_('EMPTY_PASSWORD', 'Password wajib diisi.');
+
+  var adminHash = props.getProperty('ADMIN_PASSWORD_HASH') || sha256_(CFG.DEFAULT_ADMIN_PASSWORD);
+  var userHash = props.getProperty('USER_PASSWORD_HASH') || sha256_(CFG.DEFAULT_USER_PASSWORD);
+  var requested = role === 'admin' ? 'admin' : 'user';
+  var pwHash = sha256_(password);
+
+  // Login satu pintu: peran ditentukan oleh kata sandi yang cocok.
+  // Bila kata sandi cocok dengan peran lain, peran itulah yang dipakai agar
+  // pengguna tidak pernah terjebak "password benar tetapi ditolak".
+  var matched = '';
+  if (requested === 'admin' && pwHash === adminHash) matched = 'admin';
+  else if (requested === 'user' && pwHash === userHash) matched = 'user';
+  else if (pwHash === adminHash) matched = 'admin';
+  else if (pwHash === userHash) matched = 'user';
+
+  if (!matched) {
+    var tries = Number(cache.get(keyTry) || 0) + 1;
+    cache.put(keyTry, String(tries), Math.ceil(CFG.LOGIN_WINDOW_MS / 1000));
+    if (tries >= CFG.LOGIN_MAX_ATTEMPTS) {
+      cache.put(keyLock, '1', Math.ceil(CFG.LOGIN_LOCK_MS / 1000));
+      return fail_('LOCKED', 'Terlalu banyak percobaan. Coba lagi dalam beberapa menit atau hubungi admin ' + CFG.ADMIN_CONTACT);
+    }
+    return fail_('WRONG_PASSWORD', 'Password salah.');
+  }
+  cache.remove(keyTry);
+
+  if (matched !== 'admin') return { ok: true, data: { role: 'user', message: 'Login berhasil.' } };
+
+  var token = createSession_();
+  return { ok: true, data: { role: 'admin', token: token, namaSekolah: CFG.NAMA_SEKOLAH, message: 'Login berhasil.' } };
+}
+
+function createSession_() {
+  var props = PropertiesService.getScriptProperties();
+  var raw = Utilities.getUuid() + '-' + Utilities.getUuid();
+  var token = Utilities.base64EncodeWebSafe(raw);
+  var sessions = getSessions_();
+  var now = Date.now();
+  var bersih = {};
+  for (var k in sessions) {
+    if (sessions[k] && sessions[k] > now) bersih[k] = sessions[k];
+  }
+  bersih[token] = now + CFG.SESSION_TTL_SEC * 1000;
+  props.setProperty('SESSIONS', JSON.stringify(bersih));
+  return token;
+}
+
+function getSessions_() {
+  try {
+    return JSON.parse(PropertiesService.getScriptProperties().getProperty('SESSIONS') || '{}');
+  } catch (e) { return {}; }
+}
+
+function requireAdmin_(token) {
+  var sessions = getSessions_();
+  var exp = sessions[String(token || '')];
+  if (!exp || exp < Date.now()) {
+    var err = new Error('Sesi berakhir. Silakan login ulang.');
+    err.userMessage = err.message; err.code = 'UNAUTHORIZED';
+    throw err;
+  }
+  return true;
+}
+
+function revokeAdmin_(token) {
+  var sessions = getSessions_();
+  delete sessions[String(token || '')];
+  PropertiesService.getScriptProperties().setProperty('SESSIONS', JSON.stringify(sessions));
+}
+
+function fnAdminLogout_(p) {
+  revokeAdmin_(p.token);
+  return { ok: true, data: { message: 'Logout berhasil.' } };
+}
+
+/* ============================ VOTING ============================ */
+
+function fnVote_(p) {
+  var acaraId = String(p.acaraId || '').trim();
+  var pilihanId = String(p.pilihanId || '').trim();
+  var nis = String(p.nis || '').replace(/\s+/g, '').trim();
+  var nama = String(p.nama || '').trim().replace(/\s+/g, ' ');
+  var kelas = String(p.kelas || '').trim().replace(/\s+/g, ' ').toUpperCase();
+
+  if (!/^[0-9]{1,30}$/.test(nis) || nis.length < CFG.NIS_MIN_LENGTH) {
+    return fail_('INVALID_NIS', 'NIS harus berupa angka, minimal ' + CFG.NIS_MIN_LENGTH + ' digit.');
+  }
+  if (nama.length < 3) return fail_('INVALID_NAMA', 'Nama lengkap wajib diisi.');
+  if (kelas.length < 2) return fail_('INVALID_KELAS', 'Kelas wajib diisi.');
+  if (!acaraId) return fail_('INVALID_ACARA', 'Acara tidak dikenali.');
+  if (!pilihanId) return fail_('INVALID_PILIHAN', 'Pilihan belum dipilih.');
+
+  var ss = ss_();
+  var lock = LockService.getScriptLock();
+  try { lock.waitLock(15000); } catch (e) { return fail_('BUSY', 'Server sedang sibuk. Silakan coba lagi.'); }
+
+  try {
+    var acara = findById_(readObjects_(ss.getSheetByName(CFG.SHEET_ACARA)), 'ID', acaraId);
+    if (!acara) return fail_('ACARA_NOT_FOUND', 'Acara tidak ditemukan.');
+    if (String(acara['Status'] || '').toLowerCase() !== 'aktif') {
+      return fail_('ACARA_CLOSED', 'Voting untuk acara ini sudah ditutup.');
+    }
+
+    var pilihan = findById_(readObjects_(ss.getSheetByName(CFG.SHEET_PILIHAN)), 'ID Pilihan', pilihanId);
+    if (!pilihan || String(pilihan['ID Acara']) !== acaraId ||
+        String(pilihan['Aktif'] || 'Ya').toLowerCase() === 'tidak') {
+      return fail_('PILIHAN_NOT_FOUND', 'Pilihan tidak ditemukan pada acara ini.');
+    }
+
+    var siswaSheet = ss.getSheetByName(CFG.SHEET_SISWA);
+    var siswaRows = readObjects_(siswaSheet);
+    if (siswaRows.length > 0) {
+      // Bila daftar siswa sudah diisi, hanya NIS terdaftar & AKTIF yang boleh voting
+      var siswa = findById_(siswaRows, 'NIS', nis);
+      if (!siswa) return fail_('NIS_NOT_REGISTERED', 'NIS tidak terdaftar dalam data siswa sekolah. Periksa kembali atau hubungi admin.');
+      var st = String(siswa['Status'] || 'AKTIF').toLowerCase();
+      if (st && st !== 'aktif') return fail_('SISWA_NONAKTIF', 'Data Anda tidak aktif. Hubungi admin.');
+      // Samakan nama/kelas dengan daftar siswa resmi (bila diisi di daftar)
+      var namaResmi = String(siswa['Nama'] || '').trim();
+      var kelasResmi = String(siswa['Kelas'] || '').trim();
+      if (namaResmi) nama = namaResmi.toUpperCase();
+      if (kelasResmi) kelas = kelasResmi.toUpperCase();
+    }
+
+    var voteSheet = ss.getSheetByName(CFG.SHEET_VOTING);
+    var votes = readObjects_(voteSheet);
+    for (var i = 0; i < votes.length; i++) {
+      if (String(votes[i]['ID Acara']) === acaraId && String(votes[i]['NIS']) === nis) {
+        return fail_('ALREADY_VOTED', 'NIS ini sudah melakukan voting pada acara ini.');
+      }
+    }
+
+    var waktuVote = new Date();
+    appendObject_(voteSheet, HEADERS.voting, {
+      'Waktu': waktuVote,
+      'ID Acara': acaraId,
+      'Nama Acara': acara['Nama Acara'],
+      'NIS': nis,
+      'Nama Pemilih': nama.toUpperCase(),
+      'Kelas': kelas,
+      'Pilihan': pilihan['Nama Pilihan'],
+      'ID Pilihan': pilihanId
+    });
+
+    // Lengkapi nama/kelas di Data Siswa bila kosong (tidak mengubah data yang sudah ada)
+    if (siswaRows.length > 0) {
+      var idx = findRowIndexByNis_(siswaSheet, nis);
+      if (idx > 0) {
+        var r = siswaSheet.getRange(idx, 1, 1, HEADERS.siswa.length).getValues()[0];
+        if (!String(r[1] || '').trim()) siswaSheet.getRange(idx, 2).setValue(nama.toUpperCase());
+        if (!String(r[2] || '').trim()) siswaSheet.getRange(idx, 3).setValue(kelas);
+      }
+    }
+
+    CacheService.getScriptCache().remove('bootstrap_v1');
+    var result = buildPublicData_();
+    return { ok: true, data: { message: 'Voting berhasil disimpan!', waktu: waktuVote.toISOString(), voting: result.data } };
+  } finally {
+    try { lock.releaseLock(); } catch (e) { /* abaikan */ }
+  }
+}
+
+/* ============================ ADMIN — DATA ============================ */
+
+function fnAdminData_(p) {
+  requireAdmin_(p.token);
+  var ss = ss_();
+  return {
+    ok: true,
+    data: {
+      acara: mapAcaraList_(readObjects_(ss.getSheetByName(CFG.SHEET_ACARA))),
+      pilihan: mapPilihanList_(readObjects_(ss.getSheetByName(CFG.SHEET_PILIHAN))),
+      voting: mapVotingList_(readObjects_(ss.getSheetByName(CFG.SHEET_VOTING))),
+      siswa: mapSiswaList_(readObjects_(ss.getSheetByName(CFG.SHEET_SISWA))),
+      public: buildPublicData_().data,
+      adminContact: CFG.ADMIN_CONTACT,
+      namaSekolah: CFG.NAMA_SEKOLAH,
+      waktuServer: new Date().toISOString()
+    }
+  };
+}
+
+function fnAdminList_(p) {
+  requireAdmin_(p.token);
+  var ss = ss_();
+  return {
+    ok: true,
+    data: {
+      acara: mapAcaraList_(readObjects_(ss.getSheetByName(CFG.SHEET_ACARA))),
+      pilihan: mapPilihanList_(readObjects_(ss.getSheetByName(CFG.SHEET_PILIHAN))),
+      voting: mapVotingList_(readObjects_(ss.getSheetByName(CFG.SHEET_VOTING))),
+      siswa: mapSiswaList_(readObjects_(ss.getSheetByName(CFG.SHEET_SISWA)))
+    }
+  };
+}
+
+/* ---- Pemetaan baris sheet (judul kolom) -> objek JSON untuk frontend ---- */
+function mapAcaraList_(rows) {
+  return rows.map(function (a) {
+    return {
+      id: a['ID'],
+      nama: a['Nama Acara'],
+      deskripsi: a['Deskripsi'] || '',
+      status: a['Status'] || 'Aktif',
+      tampilPersentase: isYes_(a['Tampil Persentase']),
+      dibuat: a['Dibuat'] || '',
+      diperbarui: a['Diperbarui'] || ''
+    };
+  });
+}
+
+function mapPilihanList_(rows) {
+  return rows.map(function (p) {
+    return {
+      id: p['ID Pilihan'],
+      acaraId: p['ID Acara'],
+      urutan: Number(p['Urutan']) || 0,
+      teks: p['Nama Pilihan'],
+      keterangan: p['Keterangan'] || '',
+      aktif: String(p['Aktif'] || 'Ya').trim().toLowerCase() === 'tidak' ? 'Tidak' : 'Ya'
+    };
+  });
+}
+
+function mapVotingList_(rows) {
+  return rows.map(function (v) {
+    return {
+      waktu: v['Waktu'] || '',
+      acaraId: v['ID Acara'],
+      acaraNama: v['Nama Acara'] || '',
+      nis: String(v['NIS'] === null || v['NIS'] === undefined ? '' : v['NIS']),
+      nama: v['Nama Pemilih'] || '',
+      kelas: v['Kelas'] || '',
+      pilihan: v['Pilihan'] || '',
+      pilihanId: v['ID Pilihan'] || ''
+    };
+  });
+}
+
+function mapSiswaList_(rows) {
+  return rows.map(function (s) {
+    return {
+      nis: String(s['NIS'] === null || s['NIS'] === undefined ? '' : s['NIS']),
+      nama: s['Nama'] || '',
+      kelas: s['Kelas'] || '',
+      status: s['Status'] || 'AKTIF',
+      keterangan: s['Keterangan'] || ''
+    };
+  });
+}
+
+/* ============================ ADMIN — KELOLA ACARA ============================ */
+
+function fnSaveAcara_(p) {
+  requireAdmin_(p.token);
+  var nama = String(p.nama || '').trim();
+  var deskripsi = String(p.deskripsi || '').trim();
+  var status = String(p.status || 'Aktif').trim();
+  var tampil = (p.tampilPersentase === false || p.tampilPersentase === 'false' || p.tampilPersentase === 'Tidak' || p.tampilPersentase === 'tidak') ? 'Tidak' : 'Ya';
+  if (nama.length < 3) return fail_('INVALID_NAMA', 'Nama acara minimal 3 karakter.');
+
+  var ss = ss_();
+  var sheet = ss.getSheetByName(CFG.SHEET_ACARA);
+  var rows = readObjects_(sheet);
+  var id = String(p.id || '').trim();
+  if (id) {
+    var idx = findRowIndex_(sheet, 'ID', id);
+    if (idx < 0) return fail_('NOT_FOUND', 'Acara tidak ditemukan.');
+    sheet.getRange(idx, 2, 1, 5).setValues([[nama, deskripsi, status, tampil, new Date()]]);
+  } else {
+    id = newId_('ACR');
+    appendObject_(sheet, HEADERS.acara, {
+      'ID': id,
+      'Nama Acara': nama,
+      'Deskripsi': deskripsi,
+      'Status': status,
+      'Tampil Persentase': tampil,
+      'Dibuat': new Date(),
+      'Diperbarui': new Date()
+    });
+  }
+
+  if (status.toLowerCase() === 'aktif') {
+    var all = readObjects_(sheet);
+    for (var i = 0; i < all.length; i++) {
+      if (String(all[i]['ID']) !== id && String(all[i]['Status']).toLowerCase() === 'aktif') {
+        sheet.getRange(i + 2, 4).setValue('Selesai');
+      }
+    }
+  }
+  CacheService.getScriptCache().remove('bootstrap_v1');
+  return { ok: true, data: { id: id, message: 'Acara berhasil disimpan.' } };
+}
+
+function fnSetActiveAcara_(p) {
+  requireAdmin_(p.token);
+  var id = String(p.id || '').trim();
+  var ss = ss_();
+  var sheet = ss.getSheetByName(CFG.SHEET_ACARA);
+  var rows = readObjects_(sheet);
+  var found = false;
+  for (var i = 0; i < rows.length; i++) {
+    var status = String(rows[i]['ID']) === id ? 'Aktif' : 'Selesai';
+    if (String(rows[i]['ID']) === id) found = true;
+    sheet.getRange(i + 2, 4).setValue(status);
+  }
+  if (!found) return fail_('NOT_FOUND', 'Acara tidak ditemukan.');
+  CacheService.getScriptCache().remove('bootstrap_v1');
+  return { ok: true, data: { message: 'Acara aktif berhasil diperbarui.' } };
+}
+
+function fnDeleteAcara_(p) {
+  requireAdmin_(p.token);
+  var id = String(p.id || '').trim();
+  var ss = ss_();
+  var acaraSheet = ss.getSheetByName(CFG.SHEET_ACARA);
+  var idx = findRowIndex_(acaraSheet, 'ID', id);
+  if (idx < 0) return fail_('NOT_FOUND', 'Acara tidak ditemukan.');
+
+  var voteCount = 0;
+  var votes = readObjects_(ss.getSheetByName(CFG.SHEET_VOTING));
+  for (var i = 0; i < votes.length; i++) if (String(votes[i]['ID Acara']) === id) voteCount++;
+  if (voteCount > 0) return fail_('HAS_VOTES', 'Acara yang sudah memiliki suara tidak dapat dihapus.');
+
+  acaraSheet.deleteRow(idx);
+  var pilihanSheet = ss.getSheetByName(CFG.SHEET_PILIHAN);
+  var pRows = readObjects_(pilihanSheet);
+  for (var j = pRows.length - 1; j >= 0; j--) {
+    if (String(pRows[j]['ID Acara']) === id) {
+      var pIdx = findRowIndex_(pilihanSheet, 'ID Pilihan', pRows[j]['ID Pilihan']);
+      if (pIdx > 0) pilihanSheet.deleteRow(pIdx);
+    }
+  }
+  CacheService.getScriptCache().remove('bootstrap_v1');
+  return { ok: true, data: { message: 'Acara berhasil dihapus.' } };
+}
+
+/* ============================ ADMIN — PILIHAN ============================ */
+
+function fnSavePilihan_(p) {
+  requireAdmin_(p.token);
+  var acaraId = String(p.acaraId || '').trim();
+  var teks = String(p.teks || '').trim();
+  var keterangan = String(p.keterangan || '').trim();
+  var urutan = Number(p.urutan) || 0;
+  var aktif = (p.aktif === false || p.aktif === 'Tidak' || p.aktif === 'tidak') ? 'Tidak' : 'Ya';
+  if (!acaraId) return fail_('INVALID_ACARA', 'Acara wajib dipilih.');
+  if (teks.length < 1) return fail_('INVALID_TEKS', 'Nama pilihan wajib diisi.');
+
+  var ss = ss_();
+  var acara = findById_(readObjects_(ss.getSheetByName(CFG.SHEET_ACARA)), 'ID', acaraId);
+  if (!acara) return fail_('ACARA_NOT_FOUND', 'Acara tidak ditemukan.');
+
+  var sheet = ss.getSheetByName(CFG.SHEET_PILIHAN);
+  var id = String(p.id || '').trim();
+  if (id) {
+    var idx = findRowIndex_(sheet, 'ID Pilihan', id);
+    if (idx < 0) return fail_('NOT_FOUND', 'Pilihan tidak ditemukan.');
+    sheet.getRange(idx, 2, 1, 5).setValues([[acaraId, urutan, teks, keterangan, aktif]]);
+  } else {
+    id = newId_('PIL');
+    appendObject_(sheet, HEADERS.pilihan, {
+      'ID Pilihan': id,
+      'ID Acara': acaraId,
+      'Urutan': urutan,
+      'Nama Pilihan': teks,
+      'Keterangan': keterangan,
+      'Aktif': aktif
+    });
+  }
+  CacheService.getScriptCache().remove('bootstrap_v1');
+  return { ok: true, data: { id: id, message: 'Pilihan berhasil disimpan.' } };
+}
+
+function fnDeletePilihan_(p) {
+  requireAdmin_(p.token);
+  var id = String(p.id || '').trim();
+  var ss = ss_();
+  var votes = readObjects_(ss.getSheetByName(CFG.SHEET_VOTING));
+  for (var i = 0; i < votes.length; i++) {
+    if (String(votes[i]['ID Pilihan']) === id) {
+      return fail_('HAS_VOTES', 'Pilihan yang sudah memiliki suara tidak dapat dihapus. Nonaktifkan saja.');
+    }
+  }
+  var sheet = ss.getSheetByName(CFG.SHEET_PILIHAN);
+  var idx = findRowIndex_(sheet, 'ID Pilihan', id);
+  if (idx < 0) return fail_('NOT_FOUND', 'Pilihan tidak ditemukan.');
+  sheet.deleteRow(idx);
+  CacheService.getScriptCache().remove('bootstrap_v1');
+  return { ok: true, data: { message: 'Pilihan berhasil dihapus.' } };
+}
+
+/* ============================ ADMIN — SISWA ============================ */
+
+function fnSaveSiswa_(p) {
+  requireAdmin_(p.token);
+  var nis = String(p.nis || '').replace(/\s+/g, '').trim();
+  var nama = String(p.nama || '').trim().replace(/\s+/g, ' ').toUpperCase();
+  var kelas = String(p.kelas || '').trim().toUpperCase();
+  var status = String(p.status || 'AKTIF').trim();
+  var ket = String(p.keterangan || '').trim();
+  if (!/^[0-9]{1,30}$/.test(nis) || nis.length < CFG.NIS_MIN_LENGTH) {
+    return fail_('INVALID_NIS', 'NIS harus berupa angka, minimal ' + CFG.NIS_MIN_LENGTH + ' digit.');
+  }
+  if (nama.length < 2) return fail_('INVALID_NAMA', 'Nama siswa wajib diisi.');
+
+  var ss = ss_();
+  var sheet = ss.getSheetByName(CFG.SHEET_SISWA);
+  var idx = findRowIndex_(sheet, 'NIS', nis);
+  if (idx > 0) {
+    if (String(p.mode || '') === 'add') return fail_('DUPLICATE_NIS', 'NIS sudah terdaftar. Gunakan tombol Edit untuk mengubah data.');
+    sheet.getRange(idx, 2, 1, 4).setValues([[nama, kelas, status, ket]]);
+  } else {
+    appendObject_(sheet, HEADERS.siswa, {
+      'NIS': nis,
+      'Nama': nama,
+      'Kelas': kelas,
+      'Status': status,
+      'Keterangan': ket
+    });
+  }
+  return { ok: true, data: { message: 'Data siswa berhasil disimpan.' } };
+}
+
+function fnDeleteSiswa_(p) {
+  requireAdmin_(p.token);
+  var nis = String(p.nis || '').trim();
+  var sheet = ss_().getSheetByName(CFG.SHEET_SISWA);
+  var idx = findRowIndex_(sheet, 'NIS', nis);
+  if (idx < 0) return fail_('NOT_FOUND', 'Siswa tidak ditemukan.');
+  sheet.deleteRow(idx);
+  return { ok: true, data: { message: 'Data siswa dihapus.' } };
+}
+
+function fnImportSiswa_(p) {
+  requireAdmin_(p.token);
+  var rows = p.rows || [];
+  if (!rows.length) return fail_('EMPTY', 'Tidak ada data untuk diimpor.');
+  if (rows.length > 5000) return fail_('TOO_MANY', 'Maksimal 5000 baris sekaligus.');
+
+  var ss = ss_();
+  var sheet = ss.getSheetByName(CFG.SHEET_SISWA);
+  var existing = readObjects_(sheet);
+  var map = {};
+  for (var i = 0; i < existing.length; i++) map[String(existing[i]['NIS']).trim()] = i + 2;
+
+  var baru = 0, update = 0, invalid = 0;
+  var toUpdate = [];
+  var toAppend = [];
+  for (var r = 0; r < rows.length; r++) {
+    var row = rows[r];
+    var nis = String(row.nis || row.NIS || '').replace(/\s+/g, '').trim();
+    var nama = String(row.nama || row.Nama || '').trim().replace(/\s+/g, ' ').toUpperCase();
+    var kelas = String(row.kelas || row.Kelas || '').trim().toUpperCase();
+    if (!/^[0-9]+$/.test(nis) || nis.length < CFG.NIS_MIN_LENGTH || !nama) { invalid++; continue; }
+    if (map[nis] === -1) {
+      // duplikat di dalam berkas import yang sama -> lewati
+      continue;
+    } else if (map[nis]) {
+      toUpdate.push({ row: map[nis], nilai: [nama, kelas, 'AKTIF', ''] });
+      update++;
+    } else {
+      toAppend.push([nis, nama, kelas, 'AKTIF', '']);
+      map[nis] = -1;
+      baru++;
+    }
+  }
+  // Terapkan update
+  for (var u = 0; u < toUpdate.length; u++) {
+    sheet.getRange(toUpdate[u].row, 2, 1, 4).setValues([toUpdate[u].nilai]);
+  }
+  // Tambah baris baru sekaligus
+  if (toAppend.length) {
+    sheet.getRange(sheet.getLastRow() + 1, 1, toAppend.length, HEADERS.siswa.length).setValues(toAppend);
+  }
+  return { ok: true, data: { baru: baru, update: update, invalid: invalid, message: 'Import selesai: ' + baru + ' baru, ' + update + ' diperbarui, ' + invalid + ' tidak valid.' } };
+}
+
+/* ============================ ADMIN — VOTING & PASSWORD ============================ */
+
+function fnDeleteVote_(p) {
+  requireAdmin_(p.token);
+  var nis = String(p.nis || '').trim();
+  var acaraId = String(p.acaraId || '').trim();
+  var sheet = ss_().getSheetByName(CFG.SHEET_VOTING);
+  var rows = readObjects_(sheet);
+  var target = -1;
+  for (var i = rows.length - 1; i >= 0; i--) {
+    if (String(rows[i]['NIS']) === nis && String(rows[i]['ID Acara']) === acaraId) { target = i + 2; break; }
+  }
+  if (target < 0) return fail_('NOT_FOUND', 'Suara tidak ditemukan.');
+  sheet.deleteRow(target);
+  CacheService.getScriptCache().remove('bootstrap_v1');
+  return { ok: true, data: { message: 'Suara berhasil dihapus.' } };
+}
+
+/**
+ * Hapus SELURUH data suara siswa (semua acara) dari sheet Voting.
+ * Header tetap di baris 1. Dipakai tombol "Hapus semua suara" di panel admin.
+ */
+function fnDeleteAllVotes_(p) {
+  requireAdmin_(p.token);
+  var ss = ss_();
+  var lock = LockService.getScriptLock();
+  try { lock.waitLock(15000); } catch (e) { return fail_('BUSY', 'Server sedang sibuk. Silakan coba lagi.'); }
+  try {
+    var sheet = ss.getSheetByName(CFG.SHEET_VOTING);
+    var jumlah = 0;
+    if (sheet) {
+      jumlah = readObjects_(sheet).length;
+      var lastRow = sheet.getLastRow();
+      if (jumlah > 0 && lastRow > 1) {
+        sheet.getRange(2, 1, lastRow - 1, HEADERS.voting.length).clearContent();
+      }
+    }
+    CacheService.getScriptCache().remove('bootstrap_v1');
+    return {
+      ok: true,
+      data: {
+        dihapus: jumlah,
+        message: jumlah ? ('Seluruh ' + jumlah + ' suara berhasil dihapus.') : 'Belum ada data suara.'
+      }
+    };
+  } finally {
+    try { lock.releaseLock(); } catch (e) { /* abaikan */ }
+  }
+}
+
+function fnChangePassword_(p) {
+  requireAdmin_(p.token);
+  var peran = String(p.peran || 'admin').toLowerCase();
+  var baru = String(p.baru || '');
+  if (baru.length < 4) return fail_('WEAK_PASSWORD', 'Password minimal 4 karakter.');
+  var props = PropertiesService.getScriptProperties();
+  if (peran === 'admin') {
+    props.setProperty('ADMIN_PASSWORD_HASH', sha256_(baru));
+    props.setProperty('ADMIN_PASSWORD', '');
+  } else {
+    props.setProperty('USER_PASSWORD_HASH', sha256_(baru));
+    props.setProperty('USER_PASSWORD', '');
+  }
+  var sheet = ss_().getSheetByName(CFG.SHEET_ADMIN);
+  if (peran === 'admin') {
+    var idx = findRowIndex_(sheet, 'Pengguna', 'admin');
+    if (idx > 0) sheet.getRange(idx, 3).setValue(sha256_(baru));
+  }
+  return { ok: true, data: { message: 'Password ' + peran + ' berhasil diperbarui.' } };
+}
+
+/* ============================ UTILITAS ============================ */
+
+function jsonResponse_(obj) {
+  return ContentService.createTextOutput(JSON.stringify(obj)).setMimeType(ContentService.MimeType.JSON);
+}
+
+function fail_(code, message) {
+  return { ok: false, code: code, message: message };
+}
+
+function isYes_(v) {
+  if (v === false) return false;
+  if (v === true) return true;
+  var s = String(v === null || v === undefined ? '' : v).trim().toLowerCase();
+  return s === 'ya' || s === 'true' || s === '1' || s === 'yes' || s === '';
+}
+
+function newId_(prefix) {
+  var t = Utilities.formatDate(new Date(), 'GMT', 'yyMMddHHmmss');
+  var r = Math.floor(Math.random() * 9000 + 1000);
+  return prefix + '-' + t + '-' + r;
+}
+
+function readObjects_(sheet) {
+  if (!sheet) return [];
+  var values = sheet.getDataRange().getValues();
+  if (values.length < 2) return [];
+  var headers = values[0];
+  var out = [];
+  for (var i = 1; i < values.length; i++) {
+    var row = values[i];
+    if (isEmptyRow_(row)) continue;
+    var obj = {};
+    for (var j = 0; j < headers.length; j++) {
+      var h = String(headers[j] || '').trim();
+      if (!h) continue;
+      var v = row[j];
+      obj[h] = v instanceof Date ? v.toISOString() : (v === null || v === undefined ? '' : v);
+    }
+    out.push(obj);
+  }
+  return out;
+}
+
+function isEmptyRow_(row) {
+  for (var i = 0; i < row.length; i++) {
+    if (String(row[i] === null || row[i] === undefined ? '' : row[i]).trim() !== '') return false;
+  }
+  return true;
+}
+
+function appendObject_(sheet, headers, obj) {
+  var row = [];
+  for (var i = 0; i < headers.length; i++) row.push(obj[headers[i]] !== undefined ? obj[headers[i]] : '');
+  sheet.appendRow(row);
+}
+
+function findById_(rows, key, value) {
+  for (var i = 0; i < rows.length; i++) {
+    if (String(rows[i][key]) === String(value)) return rows[i];
+  }
+  return null;
+}
+
+function findRowIndex_(sheet, keyHeader, value) {
+  var values = sheet.getDataRange().getValues();
+  if (values.length < 2) return -1;
+  var headers = values[0];
+  var col = -1;
+  for (var j = 0; j < headers.length; j++) {
+    if (String(headers[j]).trim() === keyHeader) { col = j; break; }
+  }
+  if (col < 0) return -1;
+  for (var i = 1; i < values.length; i++) {
+    if (String(values[i][col]).trim() === String(value).trim()) return i + 1;
+  }
+  return -1;
+}
+
+function findRowIndexByNis_(sheet, nis) {
+  return findRowIndex_(sheet, 'NIS', nis);
+}
+
+function sha256_(text) {
+  var raw = Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, String(text), Utilities.Charset.UTF_8);
+  var out = '';
+  for (var i = 0; i < raw.length; i++) {
+    var b = raw[i] < 0 ? raw[i] + 256 : raw[i];
+    out += ('0' + b.toString(16)).slice(-2);
+  }
+  return out;
+}

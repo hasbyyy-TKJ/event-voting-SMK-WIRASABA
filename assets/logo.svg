@@ -1,0 +1,58 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200" role="img" aria-label="Logo SMK Wirasaba Karawang">
+  <defs>
+    <linearGradient id="shieldGrad" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#FFE14D"/>
+      <stop offset="1" stop-color="#F9C311"/>
+    </linearGradient>
+    <linearGradient id="ribbonGrad" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#F97316"/>
+      <stop offset="1" stop-color="#C2410C"/>
+    </linearGradient>
+  </defs>
+
+  <!-- Perisai luar -->
+  <path d="M100 6 190 48 190 122 C190 160 150 184 100 194 C50 184 10 160 10 122 L10 48 Z" fill="#1F2937"/>
+  <path d="M100 14 182 52 182 122 C182 155 146 177 100 186 C54 177 18 155 18 122 L18 52 Z" fill="url(#shieldGrad)"/>
+  <path d="M100 14 182 52 182 122 C182 155 146 177 100 186" fill="none" stroke="#FFF7C2" stroke-width="2" opacity=".7"/>
+
+  <!-- Lingkaran teks: SEKOLAH MENENGAH KEJURUAN WIRASABA -->
+  <path id="arcTop" d="M 30 112 A 70 70 0 0 1 170 112" fill="none"/>
+  <text font-family="Arial, Helvetica, sans-serif" font-weight="800" font-size="12.5" fill="#1F2937" letter-spacing="1.2">
+    <textPath href="#arcTop" startOffset="50%" text-anchor="middle">SEKOLAH MENENGAH KEJURUAN</textPath>
+  </text>
+  <text x="100" y="102" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-weight="800" font-size="13" fill="#1F2937" letter-spacing="1.6">WIRASABA</text>
+
+  <!-- Bintang -->
+  <path d="M100 104 l3.2 6.6 7.2 1 -5.2 5.1 1.2 7.2 -6.4 -3.4 -6.4 3.4 1.2 -7.2 -5.2 -5.1 7.2 -1 z" fill="#DC2626" transform="translate(0 -10)"/>
+
+  <!-- Piala -->
+  <g transform="translate(0 2)">
+    <path d="M86 118 h28 v10 a14 14 0 0 1 -28 0 z" fill="#1F2937"/>
+    <path d="M86 121 h-6 a5 5 0 0 0 5 8 M114 121 h6 a5 5 0 0 1 -5 8" fill="none" stroke="#1F2937" stroke-width="2.6" stroke-linecap="round"/>
+    <rect x="98" y="141" width="4" height="10" fill="#1F2937"/>
+    <rect x="88" y="151" width="24" height="4" rx="2" fill="#1F2937"/>
+    <path d="M108 139 c8 -7 10 -17 4 -24 c-5 -6 -13 -8 -12 -16" fill="none" stroke="#1F2937" stroke-width="3.4" stroke-linecap="round"/>
+  </g>
+
+  <!-- Padi & kapas sederhana -->
+  <g fill="none" stroke="#1F2937" stroke-width="2.2" stroke-linecap="round">
+    <path d="M56 150 C48 132 52 112 62 96"/>
+    <path d="M48 146 l-7 -3 M48 138 l-7 -3 M50 130 l-7 -3 M53 122 l-7 -3 M57 114 l-7 -3 M62 106 l-6 -4 M66 98 l-5 -5" stroke-width="2.4"/>
+    <path d="M144 150 C152 132 148 112 138 96"/>
+    <path d="M152 146 l7 -3 M152 138 l7 -3 M150 130 l7 -3 M147 122 l7 -3 M143 114 l7 -3 M138 106 l6 -4 M134 98 l5 -5" stroke-width="2.4"/>
+  </g>
+
+  <!-- Garis air & sawah -->
+  <g stroke="#2563EB" stroke-width="1.8" fill="none">
+    <path d="M74 160 q6.5 -3 13 0 t13 0 t13 0 t13 0"/>
+    <path d="M74 166 q6.5 -3 13 0 t13 0 t13 0 t13 0"/>
+  </g>
+  <g stroke="#15803D" stroke-width="1.5" fill="none">
+    <path d="M78 172 l3 3 M88 172 l3 3 M98 172 l3 3 M108 172 l3 3 M118 172 l3 3"/>
+    <path d="M78 177 l3 3 M88 177 l3 3 M98 177 l3 3 M108 177 l3 3 M118 177 l3 3"/>
+  </g>
+
+  <!-- Pita KARAWANG -->
+  <path d="M58 182 q42 12 84 0 l0 10 q-42 11 -84 0 z" fill="url(#ribbonGrad)"/>
+  <text x="100" y="190" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-weight="800" font-size="8.4" fill="#FFFFFF" letter-spacing="2.2">KARAWANG</text>
+</svg>
